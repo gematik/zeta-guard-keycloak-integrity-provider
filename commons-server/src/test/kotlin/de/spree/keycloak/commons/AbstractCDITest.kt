@@ -36,6 +36,7 @@ import io.mockk.mockkStatic
 import jakarta.enterprise.inject.spi.CDI
 import org.jboss.logmanager.Logger
 import org.keycloak.models.KeycloakSession
+import org.keycloak.models.KeycloakSessionFactory
 import org.keycloak.models.RealmModel
 import org.keycloak.models.RealmProvider
 import org.keycloak.quarkus.runtime.tracing.OTelTracingProviderFactory
@@ -47,15 +48,14 @@ abstract class AbstractCDITest : FunSpec() {
 
 	protected val cryptoService = CryptoService().apply { setValue("keychainBundle", keychainBundle) }
 	protected val systemStateService = SystemStateService()
+	protected val keycloakSessionFactory: KeycloakSessionFactory = mockk()
 	protected val keycloakSession: KeycloakSession = mockk()
 	protected val realmProvider: RealmProvider = mockk()
 	protected val tracingProvider: TracingProvider = mockk()
-	protected val realmModel: RealmModel = mockk()
+	protected val realmModel: RealmModel = mockk(relaxed = true)
 
 	init {
 		beforeTest {
-//			keychainBundle = TestKeychainBundle()
-
 			mockkStatic(CDI::class)
 			every { CDI.current() } returns cdi
 

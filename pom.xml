@@ -4,7 +4,7 @@
 
     <groupId>de.spree.keycloak</groupId>
     <artifactId>keycloak-integrity-provider</artifactId>
-    <version>2.0.10</version>
+    <version>2.0.11</version>
     <packaging>pom</packaging>
 
     <name>Keycloak :: Encryption and integrity</name>

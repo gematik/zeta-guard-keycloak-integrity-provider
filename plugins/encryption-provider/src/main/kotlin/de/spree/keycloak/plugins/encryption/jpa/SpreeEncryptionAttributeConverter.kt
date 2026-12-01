@@ -152,7 +152,7 @@ class SpreeEncryptionAttributeConverter : UserType<String>, AttributeConverter<S
 		 * Runs [block] with this converter passing values through unchanged on the current thread.
 		 *
 		 * Needed wherever ciphertext is written to (or read from) the database verbatim: Hibernate applies this converter to bulk update parameters
-		 * as well, so data that has already been encrypted by hand — as done by [de.spree.keycloak.integrity.ScannerService] during database
+		 * as well, so data that has already been encrypted by hand — as done by [de.spree.keycloak.scanner.ScannerService] during database
 		 * conversion and crypto updates — would be encrypted a second time and could never be decrypted again by a single read.
 		 *
 		 * Keep the block as small as possible and make sure there is nothing pending in the persistence context when entering it, as any flush

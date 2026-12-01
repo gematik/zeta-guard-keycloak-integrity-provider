@@ -23,8 +23,7 @@
  */
 package de.spree.keycloak.plugins.readiness
 
-import de.spree.keycloak.commons.configuration.SystemState
-import de.spree.keycloak.commons.configuration.SystemStateService
+import de.spree.keycloak.commons.integrityChecksEnabled
 import jakarta.inject.Inject
 import jakarta.ws.rs.*
 import jakarta.ws.rs.core.MediaType
@@ -38,15 +37,16 @@ const val RS_PATH_READY = "/spree-ready"
 @Path(RS_PATH_READY)
 class ReadinessProvider : RealmResourceProvider {
 	@Inject //
-	private lateinit var systemStateService: SystemStateService
+	private lateinit var readinessService: ReadinessService
 
 	@GET
 	@Produces(MediaType.TEXT_PLAIN)
 	fun ready(): Response {
-		val status = if (systemStateService.currentSystemState() == SystemState.OPERATIONAL)
-			Response.Status.OK
-		else
-			Response.Status.SERVICE_UNAVAILABLE
+		val status = when {
+			!integrityChecksEnabled -> Response.Status.OK
+			readinessService.spreeRuntimeReadiness() == Readiness.SPREE_READY -> Response.Status.OK
+			else -> Response.Status.SERVICE_UNAVAILABLE
+		}
 
 		return Response.status(status).type(MediaType.TEXT_PLAIN).build()
 	}

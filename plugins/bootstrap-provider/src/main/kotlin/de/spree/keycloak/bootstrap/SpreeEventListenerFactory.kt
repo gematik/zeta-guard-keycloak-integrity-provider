@@ -23,6 +23,7 @@
  */
 package de.spree.keycloak.bootstrap
 
+import de.spree.keycloak.bootstrap.SpreeBootstrapProcessor.scheduleRealmSetupCheck
 import de.spree.keycloak.commons.cdiService
 import de.spree.keycloak.commons.configuration.SystemState
 import de.spree.keycloak.commons.configuration.SystemStateService
@@ -31,7 +32,6 @@ import de.spree.keycloak.commons.configuration.version
 import de.spree.keycloak.commons.integrityProviderEnabled
 import de.spree.keycloak.commons.logger
 import de.spree.keycloak.scanner.SpreeIntegrityScanner.scheduleIntegrityScanner
-import de.spree.keycloak.bootstrap.SpreeBootstrapProcessor.scheduleRealmSetupCheck
 import org.keycloak.Config
 import org.keycloak.events.Event
 import org.keycloak.events.EventListenerProvider

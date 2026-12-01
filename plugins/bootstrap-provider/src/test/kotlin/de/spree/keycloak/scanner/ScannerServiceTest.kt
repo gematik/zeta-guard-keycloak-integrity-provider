@@ -90,6 +90,7 @@ class ScannerServiceTest : AbstractMockTest() {
         test("updates encryption and integrity") {
             every { entityDao.update(entityInfo, "email", any()) } returns true
             every { entityDao.update(entityInfo, "emailConstraint", any()) } returns true
+            every { entityManager.flush() } returns Unit
 
             val config = spreeConfiguration.findEntity(entityName).shouldNotBeNull()
             objectUnderTest.updateEntity(config, entityManager).shouldBeRight(1)
@@ -98,6 +99,7 @@ class ScannerServiceTest : AbstractMockTest() {
             verify { tableChecksumService.updateTableChecksum(action, listOf(entityInfo.id)) }
 			verify { entityDao.update(entityInfo, "email", any()) }
 			verify { entityDao.update(entityInfo, "emailConstraint", any()) }
+			verify(exactly = 1) { entityManager.flush() }
         }
     }
 }
