@@ -64,7 +64,7 @@ open class ConfigurationService {
 	 *
 	 * Every other state is volatile in a cluster: another node may convert the database at any time, and a cached
 	 * [SpreeDatabaseConversionState.PRISTINE] would make this node convert a second time over an already converted database — see
-	 * [de.spree.keycloak.plugins.events.SpreeBootstrapProcessor] for why that is fatal. Caching it is exactly what took the cluster down in August
+	 * [de.spree.keycloak.bootstrap.SpreeBootstrapProcessor] for why that is fatal. Caching it is exactly what took the cluster down in August
 	 * 2026: the second node had read the state once during startup and never looked again.
 	 *
 	 * Reading through to the database on every call is affordable because the hot path is not affected: while the system is

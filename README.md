@@ -48,13 +48,13 @@ Testcases for testing the encryption and integrity functionality integrated into
 
 Some dependencies are hosted in its own registry rather than Maven Central, so you need to add
 that repository to your local Maven configuration (e.g. `~/.m2/settings.xml`) before building, otherwise
-`mvn clean install` will fail to resolve them. See [ci_settings.xml](ci_settings.xml) for the repository
+`./mvnw clean install` will fail to resolve them. See [ci_settings.xml](ci_settings.xml) for the repository
 and mirror configuration used in CI as a reference.
 
 To run Keycloak with the encryption and integrity check plugin installed, first execute
 
 ```shell
-  mvn clean install
+  ./mvnw clean install
 ```
 
 from the project root. After that, you can start Keycloak by executing

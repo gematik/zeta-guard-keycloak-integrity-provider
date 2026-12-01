@@ -48,6 +48,9 @@ import io.quarkus.runtime.Startup
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.persistence.EntityManager
+import kotlin.time.Duration
+import kotlin.time.measureTime
+import kotlin.time.measureTimedValue
 
 @ApplicationScoped
 @Startup // Enforce creation at startup, so the bean will be available using CDI.current()
@@ -115,18 +118,23 @@ open class ScannerService {
 	 */
 	fun updateEntity(entityConfiguration: EntityConfiguration, spreeEntityManager: EntityManager) = either {
 		val entityAction = EntityAction(INITIALIZE, entityConfiguration.name, spreeEntityManager)
-		val entityInfos = loadEntities(entityAction).bind()
+		val (entityInfos, loadTime) = measureTimedValue { loadEntities(entityAction).bind() }
+		var checksumTime = Duration.ZERO
+		var encryptTime = Duration.ZERO
 
 		var updated = 0
 		if (entityInfos.isNotEmpty()) {
 			if (integrityChecksEnabled) {
-				updated = computeChecksums(entityAction, entityConfiguration, entityInfos).bind()
+				checksumTime = measureTime { updated = computeChecksums(entityAction, entityConfiguration, entityInfos).bind() }
 			}
 
 			if (columnEncryptionEnabled && entityConfiguration.encryptedProperties.isNotEmpty()) {
-				encryptColumns(entityAction, entityConfiguration, entityInfos).bind()
+				encryptTime = measureTime { encryptColumns(entityAction, entityConfiguration, entityInfos).bind() }
 			}
 		}
+
+		logger.debug("⏱️ Updating entity »${entityConfiguration.name}« (${entityInfos.size} rows): load $loadTime, checksums $checksumTime, encryption $encryptTime")
+
 		return@either updated
 	}
 
@@ -185,6 +193,10 @@ open class ScannerService {
 	 */
 	private fun encryptColumns(action: EntityAction, entityConfiguration: EntityConfiguration, entityInfos: List<EntityInfo>) = either {
 		logger.info("🔐 Encrypting columns of »${entityConfiguration.name}«...")
+
+		// Write anything pending once, with conversion active. The loop below changes no managed entity, so there is nothing to flush per row;
+		// flushing anyway dirty-checks the whole persistence context each time, which is quadratic in the table size.
+		action.keycloakEntityManager.flush()
 
 		entityInfos.forEach { entityInfo ->
 			entityConfiguration.encryptedProperties.forEach { epc ->

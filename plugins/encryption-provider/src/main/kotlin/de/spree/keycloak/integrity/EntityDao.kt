@@ -29,6 +29,7 @@ import de.spree.keycloak.commons.EntityInfo
 import de.spree.keycloak.commons.toIdObject
 import de.spree.keycloak.plugins.encryption.jpa.SpreeEncryptionAttributeConverter
 import jakarta.persistence.EntityManager
+import jakarta.persistence.FlushModeType
 import org.hibernate.jpa.HibernateHints.HINT_CACHEABLE
 
 /**
@@ -54,15 +55,16 @@ class EntityDao(entityManager: EntityManager) : AbstractDao(entityManager) {
 	 * Writes [value] to the given property, verbatim.
 	 *
 	 * The value is written as-is: callers such as [ScannerService] hand in data they encrypted themselves, and Hibernate would otherwise apply
-	 * [SpreeEncryptionAttributeConverter] to the bulk update parameter on top of that, storing doubly encrypted data. The persistence context is
-	 * flushed beforehand so that no pending change is written while conversion is suspended.
+	 * [SpreeEncryptionAttributeConverter] to the bulk update parameter on top of that, storing doubly encrypted data.
+	 *
+	 * The caller must flush the persistence context beforehand, so that no pending change is written while conversion is suspended. The query itself
+	 * does not flush (flush mode COMMIT): Hibernate's auto-flush would otherwise dirty-check the whole persistence context for every row, which is
+	 * quadratic when updating a whole table.
 	 */
 	@Suppress("SqlSourceToSinkFlow")
 	fun update(entityInfo: EntityInfo, propertyName: String, value: String): Boolean {
 		val entity = entityInfo.entity
 		val id = entityInfo.entityId.toIdObject()
-
-		em().flush()
 
 		val result =
 			SpreeEncryptionAttributeConverter.withoutConversion {
@@ -70,6 +72,7 @@ class EntityDao(entityManager: EntityManager) : AbstractDao(entityManager) {
 					.createQuery("UPDATE ${entity.javaClass.simpleName} e SET e.$propertyName = :value WHERE e.id = :id")
 					.setParameter("value", value)
 					.setParameter("id", id)
+					.setFlushMode(FlushModeType.COMMIT)
 					.executeUpdate()
 			}
 

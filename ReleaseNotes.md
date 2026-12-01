@@ -2,6 +2,12 @@
 
 # Release Notes Spree Integrity Provider (SIP)
 
+## Release 2.0.11
+
+### changed
+- bind Maven version to 3.9.16 through mvnw
+- Enhanced /health/ready endpoint checking internal system state
+
 ## Release 2.0.10
 
 ### changed
@@ -31,7 +37,7 @@
 
 ### changed
 - Refactored code/extract new modules bootstrap-provider, crypto-update-provider
-- readiness-provider: Provide REST endpoint for health checks
+- readiness-provider: Provide new /spree-ready REST endpoint for health checks at runtime
 - Recompute checksum of collection parent only when necessary
 - Rewrote queries for improved performance
 - Fixed various minor glitches
@@ -40,6 +46,13 @@
 
 ### changed
 - Used correct prime for group 15 in MuHash Implementation
+
+## Release 2.0.4-1
+
+### changed
+
+- Keychain generator image rebuilt on OpenJDK 27.0.1.1 (`cgr.dev/chainguard/jdk`, previously OpenJDK 26.0.1) because of
+  CVE-2026-114938; no code changes compared to 2.0.4
 
 ## Release 2.0.4
 

@@ -48,7 +48,7 @@ class ExtendedRealmProvider(session: KeycloakSession, entityManager: EntityManag
 	/**
 	 * Inspired by [getRealmByName], but bypasses caching and directly returns model.
 	 *
-	 * Possibly contains encrypted data, since the attribute converter is not enabled at this point.
+	 * Possibly contains encrypted data, since the attribute converter is not available at this point.
 	 */
 	fun realmByName(name: String): RealmModel? {
 		val ids = em.createNamedQuery("getRealmIdByName", String::class.java).setParameter("name", name).getResultList()
