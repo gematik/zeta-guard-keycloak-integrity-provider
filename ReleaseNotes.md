@@ -2,6 +2,17 @@
 
 # Release Notes Spree Integrity Provider (SIP)
 
+## Release 2.0.12
+- Enable configuration of custom entities
+- The configuration file lists all handled entities, not detected by convention anymore
+- The configuration is checked at startup
+
+## Release 2.0.12
+
+### changed
+- Upgrade to Keycloak 26.8.2
+- Integrity scan no longer uses the Hibernate query cache, which caused direct database manipulations to go undetected
+
 ## Release 2.0.11
 
 ### changed
