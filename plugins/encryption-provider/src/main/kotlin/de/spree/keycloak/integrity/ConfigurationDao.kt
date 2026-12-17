@@ -26,7 +26,6 @@ package de.spree.keycloak.integrity
 import de.spree.keycloak.commons.AbstractDao
 import de.spree.keycloak.commons.configuration.TABLE_CONFIGURATION
 import jakarta.persistence.EntityManager
-import org.hibernate.jpa.HibernateHints.HINT_CACHEABLE
 import org.keycloak.common.util.SecretGenerator
 import java.sql.Connection
 
@@ -58,7 +57,7 @@ class ConfigurationDao(entityManager: EntityManager) : AbstractDao(entityManager
 
 	fun loadConfiguration(): Map<String, List<String>> =
 		em().createNamedQuery(QUERY_LOAD_ALL, Configuration::class.java)
-			.setHint(HINT_CACHEABLE, "true").resultList.groupBy(keySelector = { it.name }, valueTransform = { it.value })
+			.resultList.groupBy(keySelector = { it.name }, valueTransform = { it.value })
 
 	fun addConfiguration(name: String, value: String) {
 		em().persist(Configuration(SecretGenerator.getInstance().generateSecureID(), name, value))

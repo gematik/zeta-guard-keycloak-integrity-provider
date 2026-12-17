@@ -38,7 +38,6 @@ import de.spree.keycloak.commons.TestData.realmAttribute
 import de.spree.keycloak.commons.TestData.realmAttributeKey
 import de.spree.keycloak.commons.TestData.realmLocalizationTextsEntity
 import de.spree.keycloak.commons.TestData.realmLocalizationTextsEntityKey
-import de.spree.keycloak.commons.TestData.realmLocalizationTextsKey
 import de.spree.keycloak.commons.TestData.user
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
@@ -48,6 +47,10 @@ import io.mockk.every
 
 class EntityConverterTest : AbstractMockTest() {
   init {
+    beforeTest {
+      EntityConverter.spreeConfiguration = spreeConfiguration
+    }
+
     test("Returns EntityInfo for plain user entity") {
       val result = entityManager.lookupEntityInfo(user).shouldBeRight()
 

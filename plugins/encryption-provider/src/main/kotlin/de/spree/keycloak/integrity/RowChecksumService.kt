@@ -29,8 +29,8 @@ import arrow.core.raise.ensure
 import de.spree.keycloak.commons.*
 import de.spree.keycloak.commons.EntityConverter.convertToJSON
 import de.spree.keycloak.commons.EntityConverter.lookupEntityInfo
-import de.spree.keycloak.commons.configuration.STRING
 import de.spree.keycloak.commons.configuration.SpreeEntityConfiguration
+import de.spree.keycloak.commons.configuration.isStringID
 import de.spree.keycloak.commons.crypto.Checksum
 import de.spree.keycloak.commons.crypto.DBChecksum
 import de.spree.keycloak.commons.crypto.HashingService
@@ -165,7 +165,7 @@ open class RowChecksumService {
 				spreeConfiguration.findPrimaryKeyInformation(action.entityName)
 					?: raise(IllegalStateException("No primary key information found for entity »${action.entityName}«."))
 
-			val currentRowChecksum = if (primaryKey.className == STRING) {
+			val currentRowChecksum = if (primaryKey.isStringID) {
 				RowChecksum(entityName = entityInfo.entityName, entityId = entityInfo.id, compositeId1 = null, compositeId2 = null, checksum = dbChecksum)
 			} else {
 				val compositeIds = entityInfo.entityId.idAsMap().values.toList()
@@ -278,7 +278,7 @@ open class RowChecksumService {
 		val rowChecksumDao = createKeycloakContextRowChecksumDao(action)
 
 		catchAll {
-			if (primaryKey.className == STRING) {
+			if (primaryKey.isStringID) {
 				rowChecksumDao.findAbandonedChecksumsByStringId(action.entityName)
 			} else {
 				rowChecksumDao.findAbandonedChecksumsByCompositeKey(action.entityName, primaryKey)
@@ -305,7 +305,7 @@ open class RowChecksumService {
 
 		catchAll {
 			val entityIds =
-				if (primaryKey.className == STRING) {
+				if (primaryKey.isStringID) {
 					rowChecksumDao.findExtraneousEntitiesByStringId(action.entityName)
 				} else {
 					rowChecksumDao.findExtraneousEntitiesByCompositeKey(action.entityName, primaryKey)

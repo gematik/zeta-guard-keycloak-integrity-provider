@@ -24,13 +24,13 @@
 package de.spree.keycloak.plugins.integrity
 
 import arrow.core.recover
+import de.spree.keycloak.commons.EntityConverter.isConfiguredEntity
 import de.spree.keycloak.commons.configuration.IT_FAILED
 import de.spree.keycloak.commons.configuration.SpreeEntityConfiguration
 import de.spree.keycloak.commons.configuration.SystemState.ERROR_ROW_CHECKSUM
 import de.spree.keycloak.commons.configuration.SystemStateService
 import de.spree.keycloak.commons.debug.SpreeLog
 import de.spree.keycloak.commons.isIntegrityException
-import de.spree.keycloak.commons.isKeycloakModelClass
 import de.spree.keycloak.commons.logger
 import de.spree.keycloak.integrity.ChecksumService
 import de.spree.keycloak.integrity.ConfigurationService
@@ -320,13 +320,8 @@ class SpreeIntegrityValidationListener :
 	}
 
 	private fun isEntityHandled(entityName: String): Boolean = when {
-		!entityName.isKeycloakModelClass() -> {
-			logger.debug("⚠️ Not handling non-Keycloak model class »$entityName«")
-			false
-		}
-
-		!entityConfiguration.entityNames.contains(entityName) -> {
-			logger.debug("⚠️ Ignoring Keycloak model class »$entityName«")
+		!entityName.isConfiguredEntity() -> {
+			logger.debug("⚠️ Not handling class »$entityName«: not configured")
 			false
 		}
 

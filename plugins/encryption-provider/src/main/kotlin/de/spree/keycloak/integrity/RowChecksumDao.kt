@@ -30,7 +30,6 @@ import de.spree.keycloak.commons.configuration.toJPAJoinClause
 import de.spree.keycloak.commons.configuration.toJPAWhereNullClause
 import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
-import org.hibernate.jpa.HibernateHints.HINT_CACHEABLE
 
 /**
  * Data Access Object (DAO) for managing [RowChecksum] entities.
@@ -64,7 +63,6 @@ class RowChecksumDao(entityManager: EntityManager) : AbstractDao(entityManager) 
 		em()
 			.createNamedQuery(QUERY_LOAD_ROWS_BY_ENTITYNAME, RowChecksum::class.java)
 			.setParameter("entityName", entityName)
-			.setHint(HINT_CACHEABLE, "true")
 			.resultList
 
 	/**
