@@ -188,6 +188,11 @@ entities:
       name: org.keycloak.models.jpa.entities.OrganizationInvitationEntity
   - entity:
       name: org.keycloak.models.jpa.entities.RealmLocalizationTextsEntity
+      primary_key:
+        class_name: org.keycloak.models.jpa.entities.RealmLocalizationTextsEntity$RealmLocalizationTextEntityKey
+        properties:
+          - name: locale
+          - name: realm
   - entity:
       name: org.keycloak.models.jpa.entities.UserConsentClientScopeEntity
   - entity:

@@ -36,6 +36,7 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.matchers.shouldBe
 import java.sql.Connection
 import org.hibernate.Session
+import org.keycloak.models.jpa.entities.OrganizationIdentityProviderEntity
 import org.keycloak.models.jpa.entities.RealmLocalizationTextsEntity
 
 const val EMAIL2 = "bla@foobar.com"
@@ -72,7 +73,8 @@ abstract class AbstractDatabaseIT : AbstractCDITest() {
 
   companion object {
     val CHECKSUM_ENTITIES = listOf(RowChecksum::class.java, TableChecksum::class.java)
-    val DEPENDENT_ENTITIES = listOf(RealmLocalizationTextsEntity::class.java)
+    val DEPENDENT_ENTITIES = listOf(RealmLocalizationTextsEntity::class.java, OrganizationIdentityProviderEntity::class.java)
+
     val configuration: SpreeEntityConfiguration by lazy {
       val stream = AbstractDatabaseIT::class.java.getResourceAsStream("/spree-configuration.yml")!!
       stream.toYamlObject<SpreeEntityConfiguration>()
@@ -80,7 +82,13 @@ abstract class AbstractDatabaseIT : AbstractCDITest() {
 
     val KEYCLOAK_ENTITIES: List<Class<*>> by lazy { configuration.entities.map { Class.forName(it.name) } }
 
-    val entities: List<Class<*>> by lazy { CHECKSUM_ENTITIES + KEYCLOAK_ENTITIES + DEPENDENT_ENTITIES }
+    val entities: List<Class<*>> by lazy {
+	    buildList {
+		    addAll(this@Companion.CHECKSUM_ENTITIES)
+				addAll(this@Companion.KEYCLOAK_ENTITIES)
+				addAll(this@Companion.DEPENDENT_ENTITIES)
+			}
+    }
   }
 }
 

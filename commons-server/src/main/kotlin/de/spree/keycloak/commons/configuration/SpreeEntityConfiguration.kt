@@ -25,10 +25,7 @@ package de.spree.keycloak.commons.configuration
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
-import de.spree.keycloak.commons.ENV_CONFIGURATION_PATH
-import de.spree.keycloak.commons.ENV_REALM_NAME
-import de.spree.keycloak.commons.getEnvironment
-import de.spree.keycloak.commons.toYamlObject
+import de.spree.keycloak.commons.*
 import io.quarkus.runtime.Startup
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.inject.Produces
@@ -77,10 +74,30 @@ data class SpreeEntityConfiguration(@field:JsonProperty("entities") private val 
 
 	fun findPrimaryKeyInformation(entityName: String) = findEntity(entityName)?.primaryKey
 
+	fun findPrimaryKey(keyClassName: String) = entities.firstOrNull { it.primaryKey.className == keyClassName }?.primaryKey
+
 	fun isPropertyIgnored(entityName: String, propertyName: String) =
 		findEntity(entityName)?.ignoredProperties?.firstOrNull { it.name == propertyName } != null
 
 	fun isVolatileEntity(entityName: String): Boolean = findEntity(entityName)?.isVolatile ?: false
+
+	// Check for misconfiguration of entities and primary keys
+	internal fun check() = entities.forEach {
+		if (!it.clazz.isEntity()) {
+			error("Configured entity ${it.clazz.simpleName} is not a JPA entity")
+		}
+
+		// Same criterion as used in RowChecksumService et al.: Anything but a String is a composite key
+		if (it.primaryKey.isCompositeKey) {
+			it.primaryKey.clazz // Throws ClassNotFoundException for misconfigured key class
+
+			val size = it.primaryKey.properties().size
+
+			if (size != 2) {
+				error("Configured primary key for »${it.name}« »${it.primaryKey.className}« must have exactly 2 properties, but has $size")
+			}
+		}
+	}
 }
 
 private val SPREE_CONFIGURATION_PATH = getEnvironment(ENV_CONFIGURATION_PATH, "/opt/keycloak/conf/spree-configuration.yml")
@@ -96,7 +113,7 @@ class SpreeConfigurationProducer {
 		private val INSTANCE: SpreeEntityConfiguration by lazy {
 			val stream = FileInputStream(SPREE_CONFIGURATION_PATH)
 
-			stream.toYamlObject<SpreeEntityConfiguration>()
+			stream.toYamlObject<SpreeEntityConfiguration>().also { it.check() }
 		}
 	}
 }
@@ -113,6 +130,8 @@ enum class DmlAction {
 
 const val STRING = "java.lang.String"
 
+val PRIMARY_KEY_TYPE_STRING = PrimaryKey(STRING, listOf(PrimaryKeyProperty("id")))
+
 data class EntityConfiguration(
 	@field:JsonProperty("name") //
 	val name: String,
@@ -123,7 +142,7 @@ data class EntityConfiguration(
 	@field:JsonProperty("ignored_properties") //
 	val ignoredProperties: List<IgnoredPropertyConfiguration> = emptyList(),
 	@field:JsonProperty("primary_key") //
-	val primaryKey: PrimaryKey = PrimaryKey(STRING, listOf(PrimaryKeyProperty("id"))),
+	val primaryKey: PrimaryKey = PRIMARY_KEY_TYPE_STRING,
 	@field:JsonProperty("named_queries") //
 	private val namedQueries: List<NamedQuery> = emptyList(),
 
@@ -149,8 +168,13 @@ data class PrimaryKey(
 	fun properties() = properties.sortedBy { it.name } // Order must be stable
 }
 
-val PrimaryKey.clazz: Class<*>
-	get() = Class.forName(className)
+val PrimaryKey.clazz: Class<*> get() = Class.forName(className)
+
+val PrimaryKey.isCompositeKey: Boolean get() = className != STRING
+
+val PrimaryKey.isStringID: Boolean get() = className == STRING
+
+val EntityConfiguration.clazz: Class<*> get() = Class.forName(name)
 
 data class QueryConfiguration(
 	@field:JsonProperty("name") //
@@ -192,7 +216,7 @@ fun PrimaryKey.toJPAJoinClause(rowChecksumTable: String, entityTable: String): S
 }
 
 fun PrimaryKey.getters(): List<KProperty1<*, *>> {
-	val keyClass = Class.forName(className).kotlin
+	val keyClass = clazz.kotlin
 
 	return properties().map { pk -> keyClass.memberProperties.first { it.name == pk.name } }
 }

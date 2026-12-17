@@ -45,7 +45,7 @@ import jakarta.persistence.PersistenceException
 import jakarta.persistence.Table
 import org.hibernate.Hibernate
 import org.keycloak.util.JsonSerialization
-import java.util.SortedMap
+import java.util.*
 
 /**
  * Internal service for mapping (Keycloak) JPA entities to a JSON representations.
@@ -70,21 +70,38 @@ object EntityConverter {
 			.configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true)
 			.setSerializationInclusion(JsonInclude.Include.NON_EMPTY)
 	}
-	private val configuration: SpreeEntityConfiguration by lazy { cdiService() }
+	internal lateinit var spreeConfiguration: SpreeEntityConfiguration
+
+	private fun configuration(): SpreeEntityConfiguration {
+		if (!::spreeConfiguration.isInitialized) {
+			spreeConfiguration = cdiService()
+		}
+
+		return spreeConfiguration
+	}
 
 	/**
-	 * Converts a Keycloak entity to its JSON string representation. Ensures that the input is a valid Keycloak model class before serialization.
+	 * Converts a Keycloak entity or its primary key to a JSON string representation.
 	 *
-	 * @param entity The entity to convert.
+	 * @param entity The entity/key to convert.
 	 * @return Either a Throwable or the JSON string.
 	 */
 	@Suppress("UNCHECKED_CAST")
-		/** Converts a Keycloak entity to its JSON string representation. */
 	fun EntityManager.convertToJSON(entity: Any): Either<Throwable, String> = either {
-		ensure(entity.javaClass.isKeycloakModelClass()) { IllegalArgumentException("»$entity« is no entity class") }
+		ensure(entity.javaClass.isConfiguredEntity() || entity.javaClass.isConfiguredPrimaryKey()) { IllegalArgumentException("»$entity« is no configured entity or primary key class") }
 
 		catchAll { mapper.writer().withAttribute(EntityManager::class.java, this@convertToJSON).writeValueAsString(entity) }
 	}
+
+	/** Checks if the class is a configured entity. */
+	fun String.isConfiguredEntity() =  configuration().entityNames.contains(this)
+
+	/** Checks if the class is a configured entity's primary key. */
+	fun String.isConfiguredPrimaryKey() =  configuration().findPrimaryKey(this) != null
+
+	private fun Class<*>.isConfiguredEntity() = name.isConfiguredEntity()
+
+	private fun Class<*>.isConfiguredPrimaryKey() = name.isConfiguredPrimaryKey()
 
 	fun convertToMap(json: String): SortedMap<String, Any> {
 		val map = mapper.readValue(json, object : TypeReference<Map<String, Any>>() {}) as Map<String, Any>
@@ -154,7 +171,7 @@ object EntityConverter {
 			beanProperties: List<BeanPropertyWriter>,
 		): List<BeanPropertyWriter> {
 			val ignoredProperties =
-				configuration.entities.firstOrNull { it.name == beanDesc.beanClass.name }?.ignoredProperties?.map { it.name }?.toSet() ?: emptySet()
+				configuration().entities.firstOrNull { it.name == beanDesc.beanClass.name }?.ignoredProperties?.map { it.name }?.toSet() ?: emptySet()
 
 			return beanProperties.filter { !ignoredProperties.contains(it.name) }
 		}
@@ -255,11 +272,6 @@ data class IdObject(val id: String)
 
 /** Checks if the class is annotated with @Entity. */
 fun Class<*>.isEntity() = isAnnotationPresent(Entity::class.java)
-
-/** Checks if the class is a Keycloak model class based on its package name. */
-fun String.isKeycloakModelClass() = startsWith("org.keycloak.")
-
-fun Class<*>.isKeycloakModelClass() = packageName.isKeycloakModelClass()
 
 data class EntityId(val id: String, val idClass: Class<*> = String::class.java) : Comparable<EntityId> {
 	override fun compareTo(other: EntityId) = id.compareTo(other.id)

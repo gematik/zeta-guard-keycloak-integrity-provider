@@ -26,9 +26,9 @@
 package de.spree.keycloak.integrity.migration
 
 import de.spree.keycloak.commons.EntityConverter.convertToMap
-import de.spree.keycloak.commons.configuration.STRING
 import de.spree.keycloak.commons.configuration.SpreeConfigurationProducer
 import de.spree.keycloak.commons.configuration.TABLE_ROW_CHECKSUM
+import de.spree.keycloak.commons.configuration.isCompositeKey
 import de.spree.keycloak.commons.convertIdValues
 import de.spree.keycloak.commons.logger
 import de.spree.keycloak.integrity.COLUMN_COMPOSITE_ID1
@@ -54,7 +54,7 @@ open class ConvertEntityIdToCompositeIdChange : CustomTaskChange {
 	override fun execute(database: Database) {
 		val connection = database.connection as JdbcConnection
 		val configuration = getConfiguration()
-		val entitiesWithCompositeKeys = configuration.entities.filter { it.primaryKey.className != STRING }.associateBy { it.name }
+		val entitiesWithCompositeKeys = configuration.entities.filter { it.primaryKey.isCompositeKey }.associateBy { it.name }
 
 		logger.infof("🏃 Database migration STARTED for %d entity classes with composited IDs", entitiesWithCompositeKeys.size)
 
