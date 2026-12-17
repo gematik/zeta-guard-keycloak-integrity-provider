@@ -70,14 +70,20 @@ open class ReadinessService {
 		}
 	}
 
-	protected open fun getKeycloakSessionFactory(): KeycloakSessionFactory? = when {
-		this::keycloakSessionFactory.isInitialized -> keycloakSessionFactory
-		!KeycloakApplication.isBootstrapCompleted() -> null
-		else -> {
-			keycloakSessionFactory = KeycloakApplication.getSessionFactory()
+	protected open fun getKeycloakSessionFactory(): KeycloakSessionFactory? =
+		if (this::keycloakSessionFactory.isInitialized) {
 			keycloakSessionFactory
+		} else {
+			val keycloakSessionFactory = KeycloakApplication.getSessionFactory()
+
+			if (keycloakSessionFactory.isBootstrapCompleted) {
+				this.keycloakSessionFactory = keycloakSessionFactory
+				keycloakSessionFactory
+			} else {
+				null
+			}
 		}
-	}
+
 
 	protected open fun loadRealm(keycloakSessionFactory: KeycloakSessionFactory): RealmModel? =
 		runJobInTransactionWithResult(keycloakSessionFactory) { session ->

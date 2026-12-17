@@ -66,6 +66,7 @@
         <class>org.keycloak.models.jpa.entities.OrganizationEntity</class>
         <class>org.keycloak.models.jpa.entities.OrganizationDomainEntity</class>
         <class>org.keycloak.models.jpa.entities.OrganizationInvitationEntity</class>
+        <class>org.keycloak.models.jpa.entities.OrganizationIdentityProviderEntity</class>
 
         <!-- Miscellaneous entities -->
         <class>org.keycloak.models.jpa.entities.MigrationModelEntity</class>
@@ -169,6 +170,7 @@
         <class>org.keycloak.models.jpa.entities.OrganizationEntity</class>
         <class>org.keycloak.models.jpa.entities.OrganizationDomainEntity</class>
         <class>org.keycloak.models.jpa.entities.OrganizationInvitationEntity</class>
+        <class>org.keycloak.models.jpa.entities.OrganizationIdentityProviderEntity</class>
 
         <!-- Miscellaneous entities -->
         <class>org.keycloak.models.jpa.entities.MigrationModelEntity</class>

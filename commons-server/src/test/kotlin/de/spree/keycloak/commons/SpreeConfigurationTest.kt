@@ -25,15 +25,27 @@ package de.spree.keycloak.commons
 
 import de.spree.keycloak.commons.AbstractCDITest.Companion.spreeConfiguration
 import de.spree.keycloak.commons.configuration.DmlAction
+import de.spree.keycloak.commons.configuration.Entity
+import de.spree.keycloak.commons.configuration.EntityConfiguration
+import de.spree.keycloak.commons.configuration.PRIMARY_KEY_TYPE_STRING
+import de.spree.keycloak.commons.configuration.PrimaryKey
 import de.spree.keycloak.commons.configuration.PrimaryKeyProperty
 import de.spree.keycloak.commons.configuration.STRING
+import de.spree.keycloak.commons.configuration.SpreeEntityConfiguration
+import de.spree.keycloak.commons.configuration.clazz
 import de.spree.keycloak.commons.configuration.toJPAJoinClause
 import de.spree.keycloak.commons.configuration.toJPAWhereNullClause
+import de.spree.keycloak.commons.custom.CustomChildEntity
+import de.spree.keycloak.commons.custom.CustomParentEntity
+import de.spree.keycloak.commons.custom.NoEntity
+import io.kotest.assertions.throwables.shouldNotThrowAny
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 
 @Suppress("CanConvertToMultiDollarString")
 class SpreeConfigurationTest : StringSpec({
@@ -67,6 +79,8 @@ class SpreeConfigurationTest : StringSpec({
 		val (className, properties) = spreeConfiguration.findPrimaryKeyInformation(entityName).shouldNotBeNull()
 		className shouldBe STRING
 		properties shouldBe listOf(PrimaryKeyProperty("id"))
+
+		spreeConfiguration.findPrimaryKey(STRING) shouldBe PRIMARY_KEY_TYPE_STRING
 	}
 
 	"Check client scope configuration" {
@@ -78,10 +92,13 @@ class SpreeConfigurationTest : StringSpec({
 
 		val (className, properties) = spreeConfiguration.findPrimaryKeyInformation(entityName).shouldNotBeNull()
 		val keyClass = Class.forName(className)
-		keyClass.name shouldBe "$entityName\$Key"
+		val keyClassName = "$entityName\$Key"
+		keyClass.name shouldBe keyClassName
 
 		val fields = keyClass.declaredFields.map { PrimaryKeyProperty(it.name) }.sortedBy { it.name }
 		properties shouldBe fields
+
+		spreeConfiguration.findPrimaryKey(keyClassName) shouldBe PrimaryKey(keyClassName, properties)
 	}
 
 	"Create JPA WHERE clause for ClientScopeClientMappingEntity" {
@@ -121,4 +138,53 @@ class SpreeConfigurationTest : StringSpec({
 		spreeConfiguration.isPropertyIgnored(entityName, "username") shouldBe false
 		spreeConfiguration.isPropertyIgnored(entityName, "federatedIdentities") shouldBe true
 	}
-})
+
+	"Check custom entity configuration" {
+		customConfiguration.findPrimaryKeyInformation(parentName) shouldBe PRIMARY_KEY_TYPE_STRING
+
+		val primaryKey = customConfiguration.findPrimaryKeyInformation(childName).shouldNotBeNull()
+		primaryKey.className shouldBe keyClassName
+		primaryKey.properties() shouldBe primaryKey.clazz.declaredFields.map { PrimaryKeyProperty(it.name) }.sortedBy { it.name }
+
+		customConfiguration.findPrimaryKey(keyClassName) shouldBe primaryKey
+		shouldNotThrowAny { customConfiguration.check() }
+	}
+
+	"Consistency check rejects class that is no JPA entity" {
+		val configuration = configurationOf(EntityConfiguration(NoEntity::class.java.name))
+
+		shouldThrow<IllegalStateException> { configuration.check() }.message shouldContain NoEntity::class.java.simpleName
+	}
+
+	"Consistency check rejects unknown entity class" {
+		val configuration = configurationOf(EntityConfiguration("de.spree.keycloak.commons.custom.DoesNotExist"))
+
+		shouldThrow<ClassNotFoundException> { configuration.check() }
+	}
+
+	"Consistency check rejects composite key with more than 2 properties" {
+		val keyClassName = CustomChildEntity.Key::class.java.name
+		val primaryKey = PrimaryKey(keyClassName, listOf("parent", "name", "value").map { PrimaryKeyProperty(it) })
+		val configuration = configurationOf(EntityConfiguration(CustomChildEntity::class.java.name, primaryKey = primaryKey))
+
+		shouldThrow<IllegalStateException> { configuration.check() }.message shouldContain keyClassName
+	}
+}) {
+	companion object {
+		val parentName: String = CustomParentEntity::class.java.name
+		val childName: String = CustomChildEntity::class.java.name
+		val keyClassName: String = CustomChildEntity.Key::class.java.name
+
+		val customConfiguration = configurationOf(
+			EntityConfiguration(parentName),
+			EntityConfiguration(
+				childName, primaryKey = PrimaryKey(
+					keyClassName,
+					listOf(PrimaryKeyProperty("parent"), PrimaryKeyProperty("name"))
+				)
+			)
+		)
+	}
+}
+
+private fun configurationOf(vararg entities: EntityConfiguration) = SpreeEntityConfiguration(entities.map { Entity(it) })
